@@ -6,6 +6,7 @@ import { WebPreview } from './components/layout/WebPreview';
 
 function App() {
   const [loading, setLoading] = useState(false);
+  const [isAiLoading, setIsAiLoading] = useState(false); 
 
   // 1. ESTADO DE INTERFAZ (Inicializado desde localStorage si existe)
   const [config, setConfig] = useState(() => {
@@ -20,6 +21,7 @@ function App() {
       showSummary: true,
       showDetailedTable: true,
       logo: null,
+      aiSummary: '', // <-- NUEVO CAMPO AI
     };
   });
 
@@ -30,7 +32,7 @@ function App() {
     return [];
   });
 
-  // 2. EFECTOS DE PERSISTENCIA (Guardan automáticamente al detectar cambios)
+  // 2. EFECTOS DE PERSISTENCIA
   useEffect(() => {
     localStorage.setItem('mappa_config', JSON.stringify(config));
   }, [config]);
@@ -39,7 +41,7 @@ function App() {
     localStorage.setItem('mappa_data', JSON.stringify(reportData));
   }, [reportData]);
 
-  // 3. ESTADO RETRASADO (Solo para compilar el PDF de descarga en background)
+  // 3. ESTADO RETRASADO PARA EL PDF
   const [debouncedConfig, setDebouncedConfig] = useState(config);
 
   useEffect(() => {
@@ -65,7 +67,6 @@ function App() {
 
     const reader = new FileReader();
     reader.onloadend = () => {
-      // Guarda el resultado en base64 en el estado
       setConfig(prev => ({ ...prev, logo: reader.result }));
     };
     reader.readAsDataURL(file);
@@ -93,7 +94,34 @@ function App() {
     }
   };
 
-  // BOTÓN DE EMERGENCIA: Limpia la memoria y recarga
+  // --- NUEVA FUNCIÓN: COPILOTO AI ---
+  const handleAiCopilot = async (prompt) => {
+    if (!prompt || reportData.length === 0) return;
+    
+    setIsAiLoading(true);
+    try {
+      const response = await fetch('http://localhost:3001/api/copilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          config,
+          data: reportData
+        })
+      });
+      
+      const aiUpdates = await response.json();
+      
+      // Fusionamos los cambios que decida la IA con la configuración actual
+      setConfig(prev => ({ ...prev, ...aiUpdates }));
+    } catch (error) {
+      console.error("Error contactando al copiloto:", error);
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
+  // BOTÓN DE EMERGENCIA
   const handleReset = () => {
     if(window.confirm("¿Estás segura de que quieres borrar todos los datos y la configuración?")) {
       localStorage.removeItem('mappa_config');
@@ -111,7 +139,9 @@ function App() {
         onConfigChange={handleConfigChange}
         onFileUpload={handleFileUpload}
         onLogoUpload={handleLogoUpload}
-        onReset={handleReset} // <-- Pasamos la función al panel
+        onReset={handleReset}
+        onAiSubmit={handleAiCopilot} // <-- Pasamos la función AI
+        isAiLoading={isAiLoading}    // <-- Pasamos el estado de carga
         loading={loading}
         recordCount={reportData.length}
       />

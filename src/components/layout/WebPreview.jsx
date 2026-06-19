@@ -58,6 +58,15 @@ export const WebPreview = ({ data, config }) => {
         </div>
       </div>
 
+{/* RESUMEN GENERADO POR IA */}
+{config.aiSummary && (
+        <div className="mb-10 p-6 bg-slate-50 border-l-4 border-slate-300 rounded-r-lg" style={{ borderLeftColor: config.primaryColor }}>
+          <h3 className="text-sm font-bold uppercase tracking-widest text-slate-400 mb-2">Resumen Ejecutivo (AI)</h3>
+          <p className="text-sm text-slate-700 leading-relaxed font-medium">
+            {config.aiSummary}
+          </p>
+        </div>
+      )}
       {/* BUCLE DE DATOS */}
       <div className="space-y-10">
         {data.map((row, index) => (

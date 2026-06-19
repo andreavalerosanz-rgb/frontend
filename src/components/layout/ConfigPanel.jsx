@@ -1,4 +1,15 @@
-export const ConfiguratorPanel = ({ config, onConfigChange, onFileUpload, onLogoUpload, loading, recordCount, onReset }) => {
+import { useState } from 'react';
+
+export const ConfiguratorPanel = ({ config, onConfigChange, onFileUpload, onLogoUpload, loading, recordCount, onReset, onAiSubmit, isAiLoading }) => {
+  // Estado local para el texto del usuario
+  const [aiPrompt, setAiPrompt] = useState('');
+
+  const handleAiSubmit = (e) => {
+    e.preventDefault();
+    onAiSubmit(aiPrompt);
+    setAiPrompt(''); // Limpiamos el input después de enviar
+  };
+
   return (
     <div className="w-1/3 h-full bg-white border-r border-slate-200 flex flex-col shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-20">
 
@@ -68,7 +79,6 @@ export const ConfiguratorPanel = ({ config, onConfigChange, onFileUpload, onLogo
                 onChange={onLogoUpload}
                 className="w-full text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
               />
-              {/* Miniatura del logo en el panel si existe */}
               {config.logo && (
                 <div className="mt-2 p-2 bg-slate-50 border border-slate-200 rounded-md">
                   <img src={config.logo} alt="Logo preview" className="h-8 object-contain" />
@@ -115,13 +125,38 @@ export const ConfiguratorPanel = ({ config, onConfigChange, onFileUpload, onLogo
           </div>
         </section>
 
-
+        {/* SECCIÓN 4: AI COPILOT */}
+        <section className="mt-8 pt-6 border-t border-slate-100">
+          <h3 className="text-xs font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent uppercase tracking-wider mb-3 flex items-center gap-2">
+            ✨ AI Copilot
+          </h3>
+          <form onSubmit={handleAiSubmit} className="space-y-3 relative">
+            <textarea 
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder="Ej: Haz el diseño minimalista, ponlo en tonos verdes y añade un resumen de los datos."
+              disabled={recordCount === 0 || isAiLoading}
+              className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all resize-none min-h-[80px] disabled:opacity-50"
+            />
+            <button 
+              type="submit"
+              disabled={!aiPrompt.trim() || recordCount === 0 || isAiLoading}
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2.5 rounded-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isAiLoading ? (
+                <span className="animate-pulse">Pensando...</span>
+              ) : (
+                'Generar con IA'
+              )}
+            </button>
+          </form>
+        </section>
 
         {/* BOTÓN DE RESET */}
-        <section>
+        <section className="pt-4">
           <button
             onClick={onReset}
-            className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-md transition-all active:scale-95"
+            className="w-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold py-2.5 rounded-md transition-all active:scale-95 border border-red-200 text-sm"
           >
             Reiniciar Configuración
           </button>
